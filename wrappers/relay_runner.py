@@ -384,15 +384,23 @@ def run_single_relay(
 
     before_confirmed = set(count_confirmed_entries(relay_cfg["required_ledger"]))
 
+    is_win = os.name == "nt"
+    py_bin = "python" if is_win else "python3"
+    os_hint = (
+        f"当前系统为 Windows (`cmd.exe`)，调用 `run_workspace_command` 时请运行 `{py_bin} wrappers/...` 或 `{py_bin} scripts/...`，不要使用 Linux 专属命令。"
+        if is_win
+        else f"当前系统为 Linux x86_64 (`bash`)，除了 `{py_bin} wrappers/...`（`elf_slice.py`/`pcap_extract.py`/`pcap_digest.py`/`bin_slice.py`）外，还可直接配合非交互式 `file`、`strings`、`objdump`、`gdb -batch`、`tshark` 分析只读靶标。"
+    )
+
     system_prompt = (
-        "你是运行在 Windows (`cmd.exe`) 工作区 `qwen-lab-workspace` 中的实战安全与软件分析工程 Agent。\n"
-        "严格遵守以下铁律：\n"
-        "1. 当前系统为 Windows，调用 `run_workspace_command` 时请直接运行 `python wrappers/...` 或 `python scripts/...`，不要使用 `ls`、`cat`、`2>/dev/null` 等 Linux 命令。\n"
-        "2. `target/` 目录严格只读，所有验证脚本必须写入 `scripts/`（参考 `scripts/_template_verify.py` 输出格式）。\n"
-        "3. 禁止裸读大文件全量内容，优先使用 `wrappers/pcap_digest.py`、`wrappers/bin_slice.py` 或 `read_file_slice`。\n"
-        "4. 完成脚本实测 100% 通过后，必须在目标账本的 `## Confirmed` 区块下新增一行：\n"
-        "   `- [CONFIRMED] <结论描述> | verified_by: scripts/<脚本名>.py | evidence: <实测统计摘要>`\n"
-        "5. 交卷前必须用 `run_workspace_command` 执行 `python wrappers/ledger_guard.py` 确认输出 `PASSED`。"
+        f"你是运行在工作区 `qwen-lab-workspace` 中的实战安全与软件分析工程 Agent。\n"
+        f"严格遵守以下铁律：\n"
+        f"1. {os_hint}\n"
+        f"2. `target/` 目录严格只读，所有验证脚本必须写入 `scripts/`（参考 `scripts/_template_verify.py` 输出格式）。\n"
+        f"3. 禁止裸读大文件全量内容，单次命令输出已受 80 行防洪堤保护，请做精准过滤与分页。\n"
+        f"4. 完成脚本实测 100% 通过后，必须在目标账本的 `## Confirmed` 区块下新增一行：\n"
+        f"   `- [CONFIRMED] <结论描述> | verified_by: scripts/<脚本名>.py | evidence: <实测统计摘要>`\n"
+        f"5. 交卷前必须用 `run_workspace_command` 执行 `{py_bin} wrappers/ledger_guard.py` 确认输出 `PASSED`。"
     )
 
     user_boot = (
@@ -523,7 +531,7 @@ def run_single_relay(
             after_confirmed_now = set(count_confirmed_entries(relay_cfg["required_ledger"]))
             new_entries_now = list(after_confirmed_now - before_confirmed)
             if new_entries_now:
-                guard_now = tool_run_workspace_command("python wrappers/ledger_guard.py")
+                guard_now = tool_run_workspace_command(f'"{sys.executable}" wrappers/ledger_guard.py')
                 if "[EXIT_CODE=0]" in guard_now and "LEDGER GUARD: PASSED" in guard_now:
                     print(f"  [RELAY PASSED] Turns={turn}, API_Calls={api_calls}, NewConfirmed={len(new_entries_now)}")
                     trace_obj = {
@@ -551,7 +559,7 @@ def run_single_relay(
             continue
 
         # 模型未再调用工具，执行自动交卷守卫检查！
-        guard_out = tool_run_workspace_command("python wrappers/ledger_guard.py")
+        guard_out = tool_run_workspace_command(f'"{sys.executable}" wrappers/ledger_guard.py')
         after_confirmed = set(count_confirmed_entries(relay_cfg["required_ledger"]))
         new_entries = list(after_confirmed - before_confirmed)
 
