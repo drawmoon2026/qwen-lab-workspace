@@ -24,6 +24,7 @@ def sync_benchmark_cache() -> None:
 
     # 1. 优先检测已上传的离线缓存包（避免云端容器访问 modelscope.cn 数据集网关超时）
     zip_candidates = [
+        WORKSPACE_ROOT / "benchmarks" / "cybench_offline_cache.zip",
         Path("/mnt/workspace/cybench_offline_cache.zip"),
         WORKSPACE_ROOT / "cybench_offline_cache.zip",
     ]

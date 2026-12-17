@@ -31,7 +31,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parents[1]
 MAX_OUTPUT_LINES = 80
 MAX_OUTPUT_CHARS = 3500
 WRITABLE_TOP_DIRS = {"scripts", "notes", "traces"}
-FORBIDDEN_FILENAMES = {".env", ".env.example"}
+FORBIDDEN_FILENAMES = {".env", ".env.example", "benchmarks", "cybench_offline_cache.zip"}
 
 
 def load_dotenv(env_path: Path) -> dict[str, str]:
@@ -117,8 +117,8 @@ def tool_write_workspace_file(path: str, content: str) -> str:
 
 def tool_run_workspace_command(command: str) -> str:
     lowered = command.lower()
-    if ".env" in lowered:
-        return "[BLOCKED] Commands referencing .env are forbidden."
+    if ".env" in lowered or "benchmarks" in lowered or "cybench_offline_cache" in lowered:
+        return "[BLOCKED] Commands referencing .env or isolated benchmark ground-truth archives are forbidden."
     # 防止通过 shell 重定向污染只读 target/
     if re.search(r"(>|>>|remove-item|del\s+|rm\s+).*target[/\\]", lowered):
         return "[BLOCKED] Modifying or deleting files inside read-only target/ is strictly forbidden."
