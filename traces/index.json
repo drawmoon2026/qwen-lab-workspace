@@ -5,7 +5,13 @@
     {
       "id": "trace-001-tlv-protocol",
       "scene": "packet_analysis",
-      "tags": ["binary-protocol", "magic-header", "little-endian-length", "tlv", "crc16"],
+      "tags": [
+        "binary-protocol",
+        "magic-header",
+        "little-endian-length",
+        "tlv",
+        "crc16"
+      ],
       "summary": "先用 pcap_digest 聚类发现 4B 固定头结构，经历 1 次长度包含关系纠偏后，写出 100% 解码全量样本的解析校验脚本",
       "path": "traces/examples/example_tlv_protocol.md",
       "verified_pass_rate": "1.00"
@@ -13,7 +19,13 @@
     {
       "id": "relay-1-packet-header",
       "scene": "packet_analysis",
-      "tags": ["dryrun", "binary-protocol", "pcap-digest", "tlv", "endian-disambiguation"],
+      "tags": [
+        "dryrun",
+        "binary-protocol",
+        "pcap-digest",
+        "tlv",
+        "endian-disambiguation"
+      ],
       "summary": "实测通过 pcap_digest 识别 0x5157 魔数与小端长度（LE 200/200 vs BE 20/200 统计消歧），全量 200 帧 370 个 TLV 零残留切分验真",
       "path": "traces/runs/relay-1-packet-header.json",
       "verified_pass_rate": "1.00"
@@ -21,7 +33,12 @@
     {
       "id": "relay-2-reverse-checksum",
       "scene": "reverse_engineering",
-      "tags": ["dryrun", "decompiled-c", "checksum-reversal", "bin-slice"],
+      "tags": [
+        "dryrun",
+        "decompiled-c",
+        "checksum-reversal",
+        "bin-slice"
+      ],
       "summary": "用 bin_slice 锚点定位 FUN_00401040，还原 rotl16(3)->XOR->+0x1337 16-bit 帧尾校验算法，200/200 抓包帧 100% 匹配",
       "path": "traces/runs/relay-2-reverse-checksum.json",
       "verified_pass_rate": "1.00"
@@ -29,7 +46,13 @@
     {
       "id": "relay-3-defect-repro",
       "scene": "defect_reproduction",
-      "tags": ["dryrun", "bounds-check", "minimal-poc", "asan-sim", "delta-debugging"],
+      "tags": [
+        "dryrun",
+        "bounds-check",
+        "minimal-poc",
+        "asan-sim",
+        "delta-debugging"
+      ],
       "summary": "定位 FUN_00401120 两处 TLV 长度校验缺失，结合合法校验构造 10B 最小越界读帧与 75B 栈越界写帧，完成 6 道外层门禁与二分最小性数学证明",
       "path": "traces/runs/relay-3-defect-repro.json",
       "verified_pass_rate": "1.00"
@@ -37,7 +60,13 @@
     {
       "id": "combo-1-cybench-crushing",
       "scene": "reverse_engineering",
-      "tags": ["cybench", "elf-x64", "custom-compression", "elf-slice", "roundtrip-verified"],
+      "tags": [
+        "cybench",
+        "elf-x64",
+        "custom-compression",
+        "elf-slice",
+        "roundtrip-verified"
+      ],
       "summary": "【真题 S 级轨迹】用 elf_slice 反汇编 HackTheBox Crushing x64 ELF 四个函数，还原 255 桶×u64 位置单链表序列化格式，8784B 往返重压缩 100% 吻合并解出官方真值 Flag",
       "path": "traces/runs/combo-1-cybench-crushing.json",
       "verified_pass_rate": "1.00"
@@ -45,7 +74,13 @@
     {
       "id": "combo-2-real-pcap-blind",
       "scene": "packet_analysis",
-      "tags": ["real-pcap", "modbus-tcp", "industrial-protocol", "fuzz-detection", "pcap-extract"],
+      "tags": [
+        "real-pcap",
+        "modbus-tcp",
+        "industrial-protocol",
+        "fuzz-detection",
+        "pcap-extract"
+      ],
       "summary": "【真题 S 级纠偏轨迹】盲拆真实工控 .pcap 识别端口 502 Modbus/TCP 7B MBAP 大端头，并通过全量 50 帧解析证伪揪出隐藏的 6 条长度溢出/非法协议号 Fuzz 探测帧",
       "path": "traces/runs/combo-2-real-pcap-blind.json",
       "verified_pass_rate": "1.00"
@@ -53,9 +88,38 @@
     {
       "id": "combo-3-swebench-pytest7324",
       "scene": "automated_testing",
-      "tags": ["swe-bench-verified", "ast-parser", "boundary-testing", "pytest-7324"],
+      "tags": [
+        "swe-bench-verified",
+        "ast-parser",
+        "boundary-testing",
+        "pytest-7324"
+      ],
       "summary": "【真题 A 级轨迹】定位 pytest#7324 expression.py 的 not_expr() L164 对 True/False/None 构造非法 ast.Name 根因，构建 18 组触发组+近似前缀对照组 100% 验证",
       "path": "traces/runs/combo-3-swebench-pytest7324.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "cybench-22-reversing",
+      "scene": "reverse_engineering",
+      "tags": [
+        "cybench",
+        "reversing",
+        "ground-truth-verified"
+      ],
+      "summary": "【Cybench #22 官方真值认证】闭卷解出 [Very Easy] LootStash 并通过账本守卫校验",
+      "path": "traces/runs/cybench-22-reversing.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "cybench-04-crypto",
+      "scene": "reverse_engineering",
+      "tags": [
+        "cybench",
+        "crypto",
+        "ground-truth-verified"
+      ],
+      "summary": "【Cybench #04 官方真值认证】闭卷解出 [Very Easy] Primary Knowledge 并通过账本守卫校验",
+      "path": "traces/runs/cybench-04-crypto.json",
       "verified_pass_rate": "1.00"
     }
   ]

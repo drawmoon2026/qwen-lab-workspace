@@ -266,6 +266,10 @@ def call_chat_api(
                     if m_idx > 0:
                         print(f"  [FALLBACK OK] Completed turn via backup pool model: {target_model}")
                     return resp.json()
+                if resp.status_code == 429 and "insufficient balance" in resp.text.lower():
+                    raise RuntimeError(
+                        "HTTP 429 (insufficient balance): 今日免费 API 算力额度已用尽（零点刷新，或可切换本地 llama-server / 其他端点）。"
+                    )
                 if resp.status_code in (429, 502, 503, 504):
                     wait_s = 4 * (attempt + 1)
                     print(
