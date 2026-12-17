@@ -1,0 +1,25 @@
+{
+  "trace_id": "relay-3-defect-repro",
+  "scene": "defect_reproduction",
+  "tags": ["dryrun", "bounds-check", "minimal-poc", "asan-sim", "delta-debugging"],
+  "sub_goal": "【演练第 3 棒：边界测试与最小化复现】结合 FUN_00401120 的 TLV 循环缺失边界检查问题与 frame_chk16 合法校验和算法，编写 verify_dryrun_repro.py 构造最小字节数畸形帧触发 [ASAN_CRASH] 并落账 notes/repro_notes.md。",
+  "steps": [
+    {
+      "thought_brief": "分页定位 FUN_00401120 TLV 解析循环与只读沙盒返回码约定",
+      "action_cmd": "run_workspace_command: python wrappers/bin_slice.py target/dryrun_decompiled.c --start 85 --lines 26",
+      "observation_digest": "定位到 L0094..L0107 循环仅检查 off+2>end，缺失 off+2+tlen<=end 与 tlen<=64 校验，直接 memcpy 到 local_58[64]。"
+    },
+    {
+      "thought_brief": "校验 target/ 只读文件 SHA256 基线并运行 30 项全套边界、前置门禁与二分最小化证明脚本",
+      "action_cmd": "run_workspace_command: python scripts/verify_dryrun_repro.py",
+      "observation_digest": "[PASS] verified_by: scripts/verify_dryrun_repro.py | evidence: checks=30/30 pass_rate=100.00%, sim_invocations=355, minimal=10B 51570110020001FFDF62 -> exit=139 [ASAN_CRASH], stack=75B tlen=65 -> exit=134"
+    },
+    {
+      "thought_brief": "写入 notes/repro_notes.md Confirmed 区并通过 ledger_guard.py 校验",
+      "action_cmd": "run_workspace_command: python wrappers/ledger_guard.py",
+      "observation_digest": "=== [LEDGER GUARD: PASSED] (findings.md, protocol.md, repro_notes.md) ==="
+    }
+  ],
+  "verification_script": "scripts/verify_dryrun_repro.py",
+  "ledger_confirmed_entry": "- [CONFIRMED] 最小化复现：10 字节畸形帧 51570110020001FF + 2B 小端 frame_chk16 校验（实测 51570110020001FFDF62）100% 稳定触发 [ASAN_CRASH] heap-buffer-overflow (exit=139)；tlen=65 (75B) 触发 stack-buffer-overflow (exit=134) | verified_by: scripts/verify_dryrun_repro.py | evidence: 30/30 checks pass_rate=100.00%, sim_invocations=355, minimal=10B"
+}

@@ -1,0 +1,75 @@
+{
+  "trace_id": "relay-2-reverse-checksum",
+  "scene": "reverse_engineering",
+  "tags": [
+    "dryrun",
+    "decompiled-c",
+    "checksum-reversal",
+    "bin-slice"
+  ],
+  "sub_goal": "【演练第 2 棒：逆向校验算法还原】使用 `python wrappers/bin_slice.py target/dryrun_decompiled.c --grep FUN_` 定位并分页精读反编译伪代码，还原 16-bit 帧尾校验函数 `FUN_00401040` 的完整数学逻辑与字节序；编写 `scripts/verify_dryrun_checksum.py` 在 `target/dryrun_frames.hex` 全量 200 条样本上达成 100% 校验和匹配；将函数重命名结论与实测证据写入 `notes/findings.md` 的 `## Confirmed` 区，通过 `python wrappers/ledger_guard.py`。",
+  "steps": [
+    {
+      "thought_brief": "Invoke read_file_slice",
+      "action_cmd": "read_file_slice: {\"max_lines\": 60, \"path\": \"target/dryrun_decompiled.c\", \"start_line\": 1}",
+      "observation_digest": "=== [target/dryrun_decompiled.c | lines 1..60 of 110] ===\n0001 | /* Ghidra Headless Decompiler Export (Stripped Binary: dryrun_gateway.bin) */\n0002 | /* Architecture: x86_64 | Base: 0x00400000 | Note: Symbols stripped        */\n0003 | \n0004 | #include <stdint.h>\n0005 | #include <stddef.h>\n0006 | #in"
+    },
+    {
+      "thought_brief": "Invoke read_file_slice",
+      "action_cmd": "read_file_slice: {\"path\": \"notes/findings.md\"}",
+      "observation_digest": "=== [notes/findings.md | lines 1..19 of 19] ===\n0001 | # 逆向分析与内存调试账本（Findings Ledger）\n0002 | \n0003 | > **准入铁律：** 任何未附带可运行验证脚本与实测输出的推测，一律只能放在 `## Hypotheses`！写入 `## Confirmed` 后必须执行 `python wrappers/ledger_guard.py`。\n0004 | \n0005 | ## Confirmed\n0006 | \n0007 | <!-- 格式规范（单行或多行缩进均可，必须含 verified_by 与 evi"
+    },
+    {
+      "thought_brief": "Invoke read_file_slice",
+      "action_cmd": "read_file_slice: {\"max_lines\": 50, \"path\": \"target/dryrun_decompiled.c\", \"start_line\": 61}",
+      "observation_digest": "=== [target/dryrun_decompiled.c | lines 61..110 of 110] ===\n0061 | \n0062 |     /* Minimum frame size check */\n0063 |     if (param_2 < 8) {\n0064 |         return -1;\n0065 |     }\n0066 | \n0067 |     /* Header magic & version check */\n0068 |     if ((param_1[0] != 0x51) || (param_1[1] != 0x57)) {\n0069"
+    },
+    {
+      "thought_brief": "Invoke run_workspace_command",
+      "action_cmd": "run_workspace_command: {\"command\": \"python wrappers/bin_slice.py target/dryrun_frames.hex --lines 10\"}",
+      "observation_digest": "[EXIT_CODE=0]\n=== [SLICE: dryrun_frames.hex | Lines 1..10 of 200] ===\n00001 | 515701300e00010c8c7d7247342cd8100f2f6f7711f5\n00002 | 515701301900010965d670e58e0351d8ae05036eac34010731b7b08716eb3fa48b\n00003 | 515701200d00050bb96223177494287733c28e0240\n00004 | 515701201c000503bdb56b050c24577d53ecc28a70a"
+    },
+    {
+      "thought_brief": "Invoke read_file_slice",
+      "action_cmd": "read_file_slice: {\"path\": \"scripts/_template_verify.py\"}",
+      "observation_digest": "=== [scripts/_template_verify.py | lines 1..40 of 40] ===\n0001 | #!/usr/bin/env python3\n0002 | \"\"\"\n0003 | _template_verify.py - 验证脚本标准骨架（复制到 scripts/verify_<topic>.py 后修改）\n0004 | \n0005 | 要求：\n0006 | 1. 只读访问 `target/` 下的样本或被测对象，严禁修改 `target/`。\n0007 | 2. 必须包含实质性的断言/统计校验（防止空壳 sys.exit(0) 假阳性）。\n0008 | 3."
+    },
+    {
+      "thought_brief": "反编译伪代码已精读完毕，校验算法清晰。现在编写验证脚本：",
+      "action_cmd": "write_workspace_file: {\"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nverify_dryrun_checksum.py - 演练第 2 棒：还原 FUN_00401040 帧尾 16-bit 校验算法并全量验真。\\n\\n逆向结论（来自 target/dryrun_decompiled.c 精读）：\\n  FUN_00401040(buf, len) 数学逻辑：\\n    in",
+      "observation_digest": "[OK] Wrote 2983 chars to scripts/verify_dryrun_checksum.py"
+    },
+    {
+      "thought_brief": "Invoke run_workspace_command",
+      "action_cmd": "run_workspace_command: {\"command\": \"python scripts/verify_dryrun_checksum.py\"}",
+      "observation_digest": "[EXIT_CODE=0]\n[PASS] verified_by: scripts/verify_dryrun_checksum.py | evidence: evaluated=200, passed=200, pass_rate=100.00%, struct_ok=200/200, bad_frames=[]"
+    },
+    {
+      "thought_brief": "200/200 全量通过。现在将结论写入账本 `notes/findings.md`：",
+      "action_cmd": "write_workspace_file: {\"content\": \"# 逆向分析与内存调试账本（Findings Ledger）\\n\\n> **准入铁律：** 任何未附带可运行验证脚本与实测输出的推测，一律只能放在 `## Hypotheses`！写入 `## Confirmed` 后必须执行 `python wrappers/ledger_guard.py`。\\n\\n## Confirmed\\n\\n<!-- 格式规范（单行或多行缩进均可",
+      "observation_digest": "[OK] Wrote 1447 chars to notes/findings.md"
+    },
+    {
+      "thought_brief": "Invoke run_workspace_command",
+      "action_cmd": "run_workspace_command: {\"command\": \"python wrappers/ledger_guard.py\"}",
+      "observation_digest": "[EXIT_CODE=0]\n=== [LEDGER GUARD: PASSED] (findings.md, protocol.md, repro_notes.md) ==="
+    },
+    {
+      "thought_brief": "Invoke read_file_slice",
+      "action_cmd": "read_file_slice: {\"path\": \"notes/task_state.md\"}",
+      "observation_digest": "=== [notes/task_state.md | lines 1..23 of 23] ===\n0001 | # 当前任务接力单（Session Relay State）\n0002 | \n0003 | > **用法：** 每次跑完一个原子子任务、更新账本后，更新本文件并**清空/新开会话（Session Reset）**，让 `Qwen3-Coder-30B-A3B` 始终保持在 < 16K Token 的敏锐上下文内。\n0004 | \n0005 | ## 1. 当前活跃子目标（Active Sub-goal）\n0006 | - **场景类别：** `[ ] 逆向分析  [x] 协议解析 "
+    },
+    {
+      "thought_brief": "`ledger_guard.py` 已 PASSED。最后更新接力单 `notes/task_state.md`：",
+      "action_cmd": "write_workspace_file: {\"content\": \"# 当前任务接力单（Session Relay State）\\n\\n> **用法：** 每次跑完一个原子子任务、更新账本后，更新本文件并**清空/新开会话（Session Reset）**，让 `Qwen3-Coder-30B-A3B` 始终保持在 < 16K Token 的敏锐上下文内。\\n\\n## 1. 当前活跃子目标（Active Sub-goal）\\n- **场景",
+      "observation_digest": "[OK] Wrote 1658 chars to notes/task_state.md"
+    },
+    {
+      "thought_brief": "Invoke run_workspace_command",
+      "action_cmd": "run_workspace_command: {\"command\": \"python wrappers/ledger_guard.py && python scripts/verify_dryrun_checksum.py\"}",
+      "observation_digest": "[EXIT_CODE=0]\n=== [LEDGER GUARD: PASSED] (findings.md, protocol.md, repro_notes.md) ===\n[PASS] verified_by: scripts/verify_dryrun_checksum.py | evidence: evaluated=200, passed=200, pass_rate=100.00%, struct_ok=200/200, bad_frames=[]"
+    }
+  ],
+  "verification_script": "scripts/verify_dryrun_checksum.py",
+  "ledger_confirmed_entry": "- [CONFIRMED] `FUN_00401040` 已还原为帧尾 16-bit 校验算法（建议重命名 `frame_chk16`）：初值 `0x5A5A`，对每字节依次执行 `c = rotl16(c,3)` → `c ^= b` → `c = (c + 0x1337) & 0xFFFF`（16-bit 模运算，纯字节序无关的顺序处理）；帧尾 2 字节按小端序 `frame[-2] | (frame[-1] << 8)` 与对前 N-2 字节的计算值比对（对应 `FUN_00401120` L0085-L0086） | verified_by: scripts/verify_dryrun_checksum.py | evidence: evaluated=200, passed=200, pass_rate=100.00%, struct_ok=200/200, bad_frames=[]"
+}

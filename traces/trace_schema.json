@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QwenSecLabTrajectory",
+  "description": "用于沉淀动态 Few-Shot 及后续 Unsloth SFT 微调的清洗后标准轨迹结构",
+  "type": "object",
+  "required": [
+    "trace_id",
+    "scene",
+    "tags",
+    "sub_goal",
+    "steps",
+    "verification_script",
+    "ledger_confirmed_entry"
+  ],
+  "properties": {
+    "trace_id": { "type": "string" },
+    "scene": {
+      "type": "string",
+      "enum": [
+        "reverse_engineering",
+        "packet_analysis",
+        "memory_debugging",
+        "automated_testing",
+        "defect_reproduction"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "sub_goal": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "description": "仅保留有信息增量的探测、有效试错纠偏（最多保留 2-3 次关键转折）与最终验真动作，剔除死循环与超长报错堆栈",
+      "items": {
+        "type": "object",
+        "required": ["thought_brief", "action_cmd", "observation_digest"],
+        "properties": {
+          "thought_brief": { "type": "string" },
+          "action_cmd": { "type": "string" },
+          "observation_digest": { "type": "string" }
+        }
+      }
+    },
+    "verification_script": { "type": "string" },
+    "ledger_confirmed_entry": { "type": "string" }
+  }
+}

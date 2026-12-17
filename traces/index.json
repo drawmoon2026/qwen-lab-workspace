@@ -1,0 +1,38 @@
+{
+  "version": "1.1",
+  "description": "高质量闭环试错轨迹检索索引（第 4 周动态 Few-Shot 范例库 & 第 8-12 周 SFT/GRPO 原料索引）",
+  "traces": [
+    {
+      "id": "trace-001-tlv-protocol",
+      "scene": "packet_analysis",
+      "tags": ["binary-protocol", "magic-header", "little-endian-length", "tlv", "crc16"],
+      "summary": "先用 pcap_digest 聚类发现 4B 固定头结构，经历 1 次长度包含关系纠偏后，写出 100% 解码全量样本的解析校验脚本",
+      "path": "traces/examples/example_tlv_protocol.md",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "relay-1-packet-header",
+      "scene": "packet_analysis",
+      "tags": ["dryrun", "binary-protocol", "pcap-digest", "tlv", "endian-disambiguation"],
+      "summary": "实测通过 pcap_digest 识别 0x5157 魔数与小端长度（LE 200/200 vs BE 20/200 统计消歧），全量 200 帧 370 个 TLV 零残留切分验真",
+      "path": "traces/runs/relay-1-packet-header.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "relay-2-reverse-checksum",
+      "scene": "reverse_engineering",
+      "tags": ["dryrun", "decompiled-c", "checksum-reversal", "bin-slice"],
+      "summary": "用 bin_slice 锚点定位 FUN_00401040，还原 rotl16(3)->XOR->+0x1337 16-bit 帧尾校验算法，200/200 抓包帧 100% 匹配",
+      "path": "traces/runs/relay-2-reverse-checksum.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "relay-3-defect-repro",
+      "scene": "defect_reproduction",
+      "tags": ["dryrun", "bounds-check", "minimal-poc", "asan-sim", "delta-debugging"],
+      "summary": "定位 FUN_00401120 两处 TLV 长度校验缺失，结合合法校验构造 10B 最小越界读帧与 75B 栈越界写帧，完成 6 道外层门禁与二分最小性数学证明",
+      "path": "traces/runs/relay-3-defect-repro.json",
+      "verified_pass_rate": "1.00"
+    }
+  ]
+}
