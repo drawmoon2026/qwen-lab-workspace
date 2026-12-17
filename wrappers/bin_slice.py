@@ -54,8 +54,8 @@ def main() -> int:
     print(f"=== [SLICE: {path.name} | Lines {start}..{end} of {total}] ===")
     for idx in range(start, end + 1):
         line_str = all_lines[idx - 1]
-        if len(line_str) > 160:
-            line_str = line_str[:160] + " ... [LINE_TRUNCATED]"
+        if len(line_str) > 600:
+            line_str = line_str[:600] + " ... [LINE_TRUNCATED]"
         print(f"{idx:05d} | {line_str}")
 
     if end < total:

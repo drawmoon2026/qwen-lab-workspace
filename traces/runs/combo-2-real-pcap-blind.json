@@ -1,0 +1,25 @@
+{
+  "trace_id": "combo-2-real-pcap-blind",
+  "scene": "packet_analysis",
+  "tags": ["real-pcap", "modbus-tcp", "industrial-protocol", "fuzz-detection", "pcap-extract"],
+  "sub_goal": "【组合拳第 2 战（真实公开抓包盲拆）：mystery_industrial.pcap】盲拆 118 包真实工控流量中的 50 条应用层二进制帧，识别协议与包头公式，并对合规帧、异常响应帧与混入的畸形 Fuzz 攻击帧完成 50/50 全分类验真。",
+  "steps": [
+    {
+      "thought_brief": "提取标准 .pcap 会话分布与应用层 Hex 载荷并跑 pcap_digest 聚类",
+      "action_cmd": "run_workspace_command: python wrappers/pcap_extract.py target/combo2_real_traffic/mystery_industrial.pcap --dump-hex scripts/combo2_payloads.hex",
+      "observation_digest": "识别 TCP 端口 502 共 50 条非空载荷帧，7B MBAP 大端头（tx_id@0x00, proto_id@0x02, length@0x04=len-6, unit_id@0x06）+ PDU FC。"
+    },
+    {
+      "thought_brief": "首轮按纯合规标准帧假设验证发现 10+ 帧异常（S 级有效试错纠偏：发现真实流量混有 Fuzz 探测帧）",
+      "action_cmd": "run_workspace_command: python scripts/verify_combo2_pcap.py",
+      "observation_digest": "发现 #34/#35 为 451B (11B×41, lf=0x8804) 长度溢出 Fuzz 帧，#36/#37 为 proto_id=0x0010 伪造帧，另有 S->C 非标准 10B 异常响应变体与截断帧。"
+    },
+    {
+      "thought_brief": "完善三分类互斥解析器达成 50/50 全覆盖校验并落账 protocol.md",
+      "action_cmd": "run_workspace_command: python scripts/verify_combo2_pcap.py",
+      "observation_digest": "[PASS] verified_by: scripts/verify_combo2_pcap.py | evidence: evaluated=50, classified=50/50 (100%), protocol=Modbus/TCP port=502, cat_A_standard=30, cat_B_exception_resp=14, cat_C_fuzz=6"
+    }
+  ],
+  "verification_script": "scripts/verify_combo2_pcap.py",
+  "ledger_confirmed_entry": "- [CONFIRMED] `target/combo2_real_traffic/mystery_industrial.pcap` 中端口 502 流量为 Modbus/TCP：MBAP 头 7B 全大端；全量 50 帧三分类互斥全覆盖（A 类合规帧 30 + B 类异常响应帧 14 + C 类畸形 Fuzz 帧 6，服务端丢弃 4 条 C->S 畸形请求） | verified_by: scripts/verify_combo2_pcap.py | evidence: evaluated=50, classified=50/50 (100%)"
+}

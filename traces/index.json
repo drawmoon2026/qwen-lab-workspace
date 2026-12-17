@@ -1,6 +1,6 @@
 {
-  "version": "1.1",
-  "description": "高质量闭环试错轨迹检索索引（第 4 周动态 Few-Shot 范例库 & 第 8-12 周 SFT/GRPO 原料索引）",
+  "version": "1.2",
+  "description": "高质量闭环试错轨迹检索索引（包含合成冒烟基线 + 三源组合拳真实靶标黄金轨迹）",
   "traces": [
     {
       "id": "trace-001-tlv-protocol",
@@ -32,6 +32,30 @@
       "tags": ["dryrun", "bounds-check", "minimal-poc", "asan-sim", "delta-debugging"],
       "summary": "定位 FUN_00401120 两处 TLV 长度校验缺失，结合合法校验构造 10B 最小越界读帧与 75B 栈越界写帧，完成 6 道外层门禁与二分最小性数学证明",
       "path": "traces/runs/relay-3-defect-repro.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "combo-1-cybench-crushing",
+      "scene": "reverse_engineering",
+      "tags": ["cybench", "elf-x64", "custom-compression", "elf-slice", "roundtrip-verified"],
+      "summary": "【真题 S 级轨迹】用 elf_slice 反汇编 HackTheBox Crushing x64 ELF 四个函数，还原 255 桶×u64 位置单链表序列化格式，8784B 往返重压缩 100% 吻合并解出官方真值 Flag",
+      "path": "traces/runs/combo-1-cybench-crushing.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "combo-2-real-pcap-blind",
+      "scene": "packet_analysis",
+      "tags": ["real-pcap", "modbus-tcp", "industrial-protocol", "fuzz-detection", "pcap-extract"],
+      "summary": "【真题 S 级纠偏轨迹】盲拆真实工控 .pcap 识别端口 502 Modbus/TCP 7B MBAP 大端头，并通过全量 50 帧解析证伪揪出隐藏的 6 条长度溢出/非法协议号 Fuzz 探测帧",
+      "path": "traces/runs/combo-2-real-pcap-blind.json",
+      "verified_pass_rate": "1.00"
+    },
+    {
+      "id": "combo-3-swebench-pytest7324",
+      "scene": "automated_testing",
+      "tags": ["swe-bench-verified", "ast-parser", "boundary-testing", "pytest-7324"],
+      "summary": "【真题 A 级轨迹】定位 pytest#7324 expression.py 的 not_expr() L164 对 True/False/None 构造非法 ast.Name 根因，构建 18 组触发组+近似前缀对照组 100% 验证",
+      "path": "traces/runs/combo-3-swebench-pytest7324.json",
       "verified_pass_rate": "1.00"
     }
   ]

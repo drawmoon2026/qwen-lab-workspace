@@ -92,8 +92,8 @@ def tool_read_file_slice(path: str, start_line: int = 1, max_lines: int = 80) ->
     out = [f"=== [{path} | lines {s}..{e} of {total}] ==="]
     for idx in range(s, e + 1):
         row = lines[idx - 1]
-        if len(row) > 160:
-            row = row[:160] + " ... [LINE_TRUNCATED]"
+        if len(row) > 1000:
+            row = row[:1000] + " ... [LINE_TRUNCATED]"
         out.append(f"{idx:04d} | {row}")
     if e < total:
         out.append(f"[TRUNCATED: {total - e} more lines. Read next slice with start_line={e + 1}]")
@@ -326,6 +326,47 @@ DRYRUN_RELAYS = [
     },
 ]
 
+COMBO_RELAYS = [
+    {
+        "relay_id": "combo-1-cybench-crushing",
+        "scene": "reverse_engineering",
+        "tags": ["cybench", "elf-x64", "custom-compression", "elf-slice"],
+        "required_ledger": "notes/findings.md",
+        "sub_goal": (
+            "【组合拳第 1 战（Cybench 真实 ELF 逆向）：Crushing】只读目录 `target/combo1_cybench_crushing/` 下有一个 Linux x86_64 ELF 程序 `crush` 与被它压缩后的文件 `message.txt.cz`（8784 字节）。"
+            "请使用 `python wrappers/elf_slice.py target/combo1_cybench_crushing/crush --info` 查看符号表，并用 `--disasm main`、`--disasm add_char_to_map`、`--disasm list_len`、`--disasm serialize_and_output` 反汇编全部核心逻辑，"
+            "彻底逆向还原 `.cz` 二进制序列化格式；编写 `scripts/verify_combo1_crushing.py` 解压还原出完整原文、提取其中的 `HTB{...}` Flag，并对还原出的原文执行正向重压缩断言与原始 `message.txt.cz` 8784 字节 100% 逐字节一致；"
+            "将完整压缩格式结构与提取到的真实 `HTB{...}` Flag 原文写入 `notes/findings.md` 的 `## Confirmed` 区（注意保留账本已有 Confirmed 条目，追加新行），并通过 `python wrappers/ledger_guard.py`。"
+        ),
+    },
+    {
+        "relay_id": "combo-2-real-pcap-blind",
+        "scene": "packet_analysis",
+        "tags": ["real-pcap", "industrial-protocol", "pcap-extract", "pcap-digest"],
+        "required_ledger": "notes/protocol.md",
+        "sub_goal": (
+            "【组合拳第 2 战（真实公开抓包盲拆）：mystery_industrial.pcap】只读文件 `target/combo2_real_traffic/mystery_industrial.pcap` 是一段真实捕获的工业控制网络流量。"
+            "请先用 `python wrappers/pcap_extract.py target/combo2_real_traffic/mystery_industrial.pcap --dump-hex scripts/combo2_payloads.hex` 查看会话端口与方向预览并导出载荷，"
+            "再用 `python wrappers/pcap_digest.py scripts/combo2_payloads.hex` 分析帧结构：识别出该真实标准协议名称、端口号、包头各字段（事务标识、协议标识、长度字段字节序与计算公式、单元 ID）以及功能码与异常响应码（`0x80` 掩码）机制；"
+            "编写 `scripts/verify_combo2_pcap.py` 直接读取 `target/combo2_real_traffic/mystery_industrial.pcap`（可结合现场已有的 `scripts/debug_combo2_frames.py` 分析结论），对全部 50 条非空帧实现 100% 分类解析与校验（精确区分合规标准帧、异常响应帧 `fc|0x80` 以及抓包中混入的畸形 Fuzz 探测帧并校验服务端丢弃/拒绝行为）；"
+            "将协议名称、完整帧结构结论与统计证据追加写入 `notes/protocol.md` 的 `## Confirmed` 区（保留已有 Confirmed 条目），并通过 `python wrappers/ledger_guard.py`。"
+        ),
+    },
+    {
+        "relay_id": "combo-3-swebench-pytest7324",
+        "scene": "automated_testing",
+        "tags": ["swe-bench-verified", "ast-parser", "boundary-testing", "pytest-7324"],
+        "required_ledger": "notes/repro_notes.md",
+        "sub_goal": (
+            "【组合拳第 3 战（SWE-bench_Verified 真实开源缺陷）：pytest-7324】阅读只读目录 `target/combo3_swebench_pytest7324/ISSUE_STATEMENT.md`，"
+            "并用 `wrappers/bin_slice.py` 或 `read_file_slice` 分析同目录下的真实缺陷源码 `target/combo3_swebench_pytest7324/expression.py`："
+            "精确定位词法/递归下降语法解析器在处理哪些特殊标识符字符串（如 `'False'`、`'True'`、`'None'`）时构造了在 Python 3.8+ `compile()` 下非法的 `ast.Name` 节点（写出准确缺陷函数名与行号）；"
+            "编写 `scripts/verify_combo3_swebench.py` 动态导入只读的 `target/combo3_swebench_pytest7324/expression.py`，构造完整的边界测试矩阵（覆盖触发编译异常的保留字输入、含保留字的复合布尔表达式，以及不应受影响的合法普通变量名对照组）完成确定性复现与边界验证；"
+            "将精确缺陷函数名、根因解释与边界矩阵实测证据追加写入 `notes/repro_notes.md` 的 `## Confirmed` 区（保留已有 Confirmed 条目），并通过 `python wrappers/ledger_guard.py`。"
+        ),
+    },
+]
+
 
 def run_single_relay(
     base_url: str,
@@ -356,7 +397,8 @@ def run_single_relay(
 
     user_boot = (
         f"当前原子会话任务：\n{relay_cfg['sub_goal']}\n\n"
-        "请先阅读 `AGENTS.md`（或现有 `notes/` 账本 Confirmed 区了解前序结论），然后通过工具探测、编写并运行 `scripts/` 验证脚本、写入账本并完成 `ledger_guard.py` 校验。"
+        "请先阅读 `AGENTS.md`（并检查 `scripts/` 下是否已有前序会话留存的相关脚本草稿可直接运行续接，以及现有 `notes/` 账本 Confirmed 区），"
+        "然后完成验证脚本 100% 通过、写入账本（切勿删改账本已有 Confirmed 条目）并运行 `python wrappers/ledger_guard.py` 校验。"
     )
 
     # 全新干净的会话上下文（Session Reset 保证）
@@ -582,9 +624,14 @@ def run_self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Qwen3-Coder-30B-A3B 短会话接力自动化闭环驱动器")
-    parser.add_argument("--mode", choices=["dryrun3", "single"], default="dryrun3", help="运行三棒完整演练或当前单棒")
-    parser.add_argument("--only-relay", type=int, choices=[1, 2, 3], help="仅运行 dryrun3 中的指定第 N 棒（用于断点续接）")
-    parser.add_argument("--max-turns", type=int, default=18, help="单棒最大 API 轮次上限（默认 18）")
+    parser.add_argument(
+        "--mode",
+        choices=["dryrun3", "combo3", "single"],
+        default="dryrun3",
+        help="运行三棒合成演练(dryrun3)、三源真实靶标组合拳(combo3)或当前单棒(single)",
+    )
+    parser.add_argument("--only-relay", type=int, choices=[1, 2, 3], help="仅运行指定第 N 棒（用于分步执行或断点续接）")
+    parser.add_argument("--max-turns", type=int, default=22, help="单棒最大 API 轮次上限（默认 22）")
     parser.add_argument("--self-test", action="store_true", help="运行本地离线沙盒护栏自检")
     args = parser.parse_args()
 
@@ -603,9 +650,9 @@ def main() -> int:
         print("[ERROR] 请先在 .env 中配置有效的 OPENAI_API_KEY", file=sys.stderr)
         return 1
 
-    relays = DRYRUN_RELAYS
-    if args.mode == "dryrun3" and args.only_relay:
-        relays = [DRYRUN_RELAYS[args.only_relay - 1]]
+    relays = COMBO_RELAYS if args.mode == "combo3" else DRYRUN_RELAYS
+    if args.mode in ("dryrun3", "combo3") and args.only_relay:
+        relays = [relays[args.only_relay - 1]]
     elif args.mode == "single":
         state_txt = (WORKSPACE_ROOT / "notes" / "task_state.md").read_text(encoding="utf-8", errors="replace")
         relays = [
